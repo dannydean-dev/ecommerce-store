@@ -1,0 +1,102 @@
+{% load crispy_forms_tags %}
+
+{% if user.is_authenticated %}
+    <div class="space-y-4">
+        <h4 class="text-lg font-medium text-gray-900">Write a review as {{ user.username }}</h4>
+        
+        <form @submit.prevent="submitReview()" 
+              x-data="{ rating: 0, comment: '', loading: false }"
+              class="space-y-4">
+            {% csrf_token %}
+            
+            <!-- Star Rating -->
+            <div>
+                <label class="block text-sm font-medium text-gray-700 mb-2">Rating</label>
+                <div class="flex items-center space-x-1">
+                    {% for i in "12345" %}
+                        <button type="button" 
+                                @click="rating = {{ forloop.counter }}"
+                                :class="rating >= {{ forloop.counter }} ? 'text-yellow-400' : 'text-gray-300'"
+                                class="text-2xl hover:text-yellow-400 transition-colors">
+                            <i class="fas fa-star"></i>
+                        </button>
+                    {% endfor %}
+                    <span class="ml-2 text-sm text-gray-600" x-text="rating > 0 ? rating + ' star' + (rating > 1 ? 's' : '') : 'Select rating'"></span>
+                </div>
+                <input type="hidden" name="rating" x-model="rating" required>
+            </div>
+            
+            <!-- Comment -->
+            <div>
+                <label for="id_comment" class="block text-sm font-medium text-gray-700 mb-2">Your Review</label>
+                <textarea x-model="comment" 
+                          name="comment" 
+                          id="id_comment"
+                          rows="4"
+                          class="form-textarea w-full"
+                          placeholder="Share your thoughts about this product..."
+                          required></textarea>
+            </div>
+            
+            <!-- Submit Button -->
+            <button type="submit" 
+                    :disabled="loading || rating === 0"
+                    class="btn-primary">
+                <span x-show="!loading">Submit Review</span>
+                <span x-show="loading" class="flex items-center">
+                    <i class="fas fa-spinner fa-spin mr-2"></i>
+                    Submitting...
+                </span>
+            </button>
+        </form>
+    </div>
+{% else %}
+    <div class="text-center py-8">
+        <div class="mb-4">
+            <i class="fas fa-lock text-4xl text-gray-300 mb-4"></i>
+            <h4 class="text-lg font-medium text-gray-900 mb-2">Sign in to write a review</h4>
+            <p class="text-gray-600 mb-4">Please sign in to share your thoughts about this product.</p>
+        </div>
+        <button @click="$dispatch('open-auth-modal')" 
+                class="btn-primary">
+            <i class="fas fa-sign-in-alt mr-2"></i>
+            Sign In
+        </button>
+    </div>
+{% endif %}
+
+<script>
+function submitReview() {
+    this.loading = true;
+    
+    const formData = new FormData(this.$el.querySelector('form'));
+    
+    fetch('{% url "single-product" product.slug %}', {
+        method: 'POST',
+        body: formData,
+        headers: {
+            'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]').value
+        }
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            showMessage('Review submitted successfully!', 'success');
+            // Reset form
+            this.rating = 0;
+            this.comment = '';
+            // Reload reviews section
+            location.reload();
+        } else {
+            showMessage(data.message || 'Failed to submit review', 'error');
+        }
+    })
+    .catch(error => {
+        console.error('Error:', error);
+        showMessage('Failed to submit review', 'error');
+    })
+    .finally(() => {
+        this.loading = false;
+    });
+}
+</script>

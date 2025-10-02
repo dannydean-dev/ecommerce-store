@@ -1,0 +1,25 @@
+{% for product in product_list %}
+    {% include "core/includes/product_card.html" %}
+{% empty %}
+    <div class="col-span-full text-center py-12">
+        <div class="mb-6">
+            <i class="fas fa-box-open text-6xl text-gray-300 mb-4"></i>
+            <h3 class="text-xl font-semibold text-gray-900 mb-2">No Products Found</h3>
+            <p class="text-gray-600">We couldn't find any products matching your criteria.</p>
+        </div>
+        <a href="{% url 'products' %}" class="btn-primary inline-flex items-center">
+            <i class="fas fa-shopping-bag mr-2"></i>
+            Browse All Products
+        </a>
+    </div>
+{% endfor %}
+
+{% if next_page %}
+    <div class="col-span-full text-center mt-8">
+        <button @click="loadMore()" 
+                class="btn-outline">
+            <i class="fas fa-plus mr-2"></i>
+            Load More Products
+        </button>
+    </div>
+{% endif %}

@@ -1,0 +1,116 @@
+<nav class="bg-white shadow-sm border-b border-gray-200 fixed w-full top-0 z-50" x-data="{ mobileMenuOpen: false, searchOpen: false }">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div class="flex justify-between items-center h-16">
+            <!-- Logo -->
+            <div class="flex-shrink-0">
+                <a href="{% url 'home' %}" class="navbar-brand text-2xl font-bold text-primary-600">
+                    E-Commerce
+                </a>
+            </div>
+
+            <!-- Desktop Search Bar -->
+            <div class="hidden md:block flex-1 max-w-lg mx-8">
+                {% include "base/includes/search_bar.html" with mobile=False %}
+            </div>
+
+            <!-- Desktop Navigation -->
+            <div class="hidden md:flex items-center space-x-4">
+                <!-- User Menu -->
+                {% if user.is_authenticated %}
+                    <div class="relative" x-data="{ open: false }">
+                        <button @click="open = !open" class="flex items-center space-x-2 text-gray-700 hover:text-primary-600 px-3 py-2 rounded-md text-sm font-medium">
+                            <img class="h-8 w-8 rounded-full" src="{% if user.avatar %}{{ user.avatar.url }}{% else %}https://ui-avatars.com/api/?name={{ user.username }}&background=3b82f6&color=fff{% endif %}" alt="{{ user.username }}">
+                            <span>{{ user.get_full_name|default:user.username }}</span>
+                            <i class="fas fa-chevron-down text-xs"></i>
+                        </button>
+                        
+                        <div x-show="open" @click.away="open = false" x-transition class="absolute right-0 mt-2 w-48 bg-white rounded-md shadow-lg py-1 z-50">
+                            <a href="{% url 'profile' %}" class="dropdown-item">
+                                <i class="fas fa-user mr-2"></i>Profile
+                            </a>
+                            <a href="{% url 'orders' %}" class="dropdown-item">
+                                <i class="fas fa-shopping-bag mr-2"></i>Orders
+                            </a>
+                            <div class="border-t border-gray-100"></div>
+                            <form method="post" action="{% url 'logout' %}">
+                                {% csrf_token %}
+                                <button type="submit" class="dropdown-item w-full text-left">
+                                    <i class="fas fa-sign-out-alt mr-2"></i>Sign Out
+                                </button>
+                            </form>
+                        </div>
+                    </div>
+            {% else %}
+                    <button @click="$dispatch('open-auth-modal')" class="btn-outline">
+                        <i class="fas fa-sign-in-alt mr-2"></i>Sign In
+                    </button>
+            {% endif %}
+
+                <!-- Shopping Cart -->
+                <button @click="$dispatch('toggle-cart')" class="relative p-2 text-gray-700 hover:text-primary-600 transition-colors">
+                    <i class="fas fa-shopping-cart text-xl"></i>
+                    <span x-show="cart && cart.items.length > 0" 
+                          x-text="cart ? cart.items.length : 0"
+                          class="absolute -top-1 -right-1 bg-primary-600 text-white text-xs rounded-full h-5 w-5 flex items-center justify-center"></span>
+                </button>
+            </div>
+
+            <!-- Mobile menu button -->
+            <div class="md:hidden flex items-center space-x-2">
+                <!-- Mobile Search Button -->
+                <button @click="searchOpen = !searchOpen" class="p-2 text-gray-700 hover:text-primary-600">
+                    <i class="fas fa-search"></i>
+                </button>
+                
+                <!-- Mobile Cart Button -->
+                <button @click="$dispatch('toggle-cart')" class="relative p-2 text-gray-700 hover:text-primary-600">
+                    <i class="fas fa-shopping-cart"></i>
+                    <span x-show="cart && cart.items.length > 0" 
+                          x-text="cart ? cart.items.length : 0"
+                          class="absolute -top-1 -right-1 bg-primary-600 text-white text-xs rounded-full h-4 w-4 flex items-center justify-center"></span>
+                </button>
+                
+                <!-- Mobile menu button -->
+                <button @click="mobileMenuOpen = !mobileMenuOpen" class="p-2 text-gray-700 hover:text-primary-600">
+                    <i class="fas fa-bars"></i>
+                </button>
+            </div>
+    </div>
+
+        <!-- Mobile Search Bar -->
+        <div x-show="searchOpen" x-transition class="md:hidden py-4">
+        {% include "base/includes/search_bar.html" with mobile=True %}
+        </div>
+
+        <!-- Mobile Navigation Menu -->
+        <div x-show="mobileMenuOpen" x-transition class="md:hidden border-t border-gray-200 py-4">
+            <div class="space-y-2">
+                {% if user.is_authenticated %}
+                    <a href="{% url 'profile' %}" class="block px-3 py-2 text-gray-700 hover:text-primary-600 hover:bg-gray-50 rounded-md">
+                        <i class="fas fa-user mr-2"></i>Profile
+                    </a>
+                    <a href="{% url 'orders' %}" class="block px-3 py-2 text-gray-700 hover:text-primary-600 hover:bg-gray-50 rounded-md">
+                        <i class="fas fa-shopping-bag mr-2"></i>Orders
+                    </a>
+                    <form method="post" action="{% url 'logout' %}">
+                        {% csrf_token %}
+                        <button type="submit" class="block w-full text-left px-3 py-2 text-gray-700 hover:text-primary-600 hover:bg-gray-50 rounded-md">
+                            <i class="fas fa-sign-out-alt mr-2"></i>Sign Out
+                        </button>
+                    </form>
+                {% else %}
+                    <button @click="$dispatch('open-auth-modal')" class="block w-full text-left px-3 py-2 text-gray-700 hover:text-primary-600 hover:bg-gray-50 rounded-md">
+                        <i class="fas fa-sign-in-alt mr-2"></i>Sign In
+                    </button>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</nav>
+
+<!-- Add padding to body to account for fixed navbar -->
+<div class="h-16"></div>
+
+{% if not user.is_authenticated %}
+    {% include "accounts/includes/authentication_modal.html" %}
+{% endif %}

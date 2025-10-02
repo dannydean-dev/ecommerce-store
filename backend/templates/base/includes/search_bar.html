@@ -1,0 +1,51 @@
+<div x-data="search" class="relative">
+    <form @submit.prevent="search()" class="relative">
+        <div class="relative">
+            <input
+                x-model="query"
+                @input="search()"
+                type="search"
+                name="query"
+                placeholder="Search products..."
+                class="form-input w-full pl-10 pr-4 py-2"
+            />
+            <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                <i class="fas fa-search text-gray-400"></i>
+            </div>
+            <div x-show="isLoading" class="absolute inset-y-0 right-0 pr-3 flex items-center">
+                <div class="loading"></div>
+            </div>
+        </div>
+    </form>
+
+    <!-- Search Results Dropdown -->
+    <div x-show="isOpen && results.length > 0" 
+         x-transition
+         class="absolute z-50 w-full mt-1 bg-white rounded-md shadow-lg max-h-96 overflow-y-auto">
+        <div class="py-1">
+            <template x-for="result in results" :key="result.id">
+                <a :href="result.url" 
+                   @click="selectResult(result)"
+                   class="flex items-center px-4 py-3 hover:bg-gray-50 border-b border-gray-100 last:border-b-0">
+                    <img :src="result.image" 
+                         :alt="result.title"
+                         class="h-12 w-12 object-cover rounded-md mr-3">
+                    <div class="flex-1">
+                        <h4 class="text-sm font-medium text-gray-900" x-text="result.title"></h4>
+                        <p class="text-sm text-gray-500" x-text="result.price"></p>
+                    </div>
+                </a>
+            </template>
+        </div>
+    </div>
+
+    <!-- No Results -->
+    <div x-show="isOpen && results.length === 0 && query.length >= 2 && !isLoading" 
+         x-transition
+         class="absolute z-50 w-full mt-1 bg-white rounded-md shadow-lg">
+        <div class="px-4 py-3 text-center text-gray-500">
+            <i class="fas fa-search text-gray-400 mb-2"></i>
+            <p>No products found for "<span x-text="query"></span>"</p>
+        </div>
+    </div>
+</div>

@@ -1,0 +1,103 @@
+{% load crispy_forms_tags %}
+<div class="bg-white rounded-lg shadow-xl max-w-md w-full mx-4" x-data="{ loading: false }">
+    <!-- Modal Header -->
+    <div class="flex items-center justify-between p-6 border-b border-gray-200">
+        <h3 class="text-xl font-semibold text-gray-900">Sign In</h3>
+        <button @click="$dispatch('close-modal')" class="text-gray-400 hover:text-gray-600">
+            <i class="fas fa-times"></i>
+        </button>
+    </div>
+
+    <!-- Modal Body -->
+    <form @submit.prevent="login()" class="p-6 space-y-4">
+        {% csrf_token %}
+        
+        <div>
+            <label for="id_username" class="block text-sm font-medium text-gray-700 mb-1">Username or Email</label>
+            <input type="text" 
+                   name="username" 
+                   id="id_username"
+                   class="form-input w-full"
+                   placeholder="Enter your username or email"
+                   required>
+        </div>
+        
+        <div>
+            <label for="id_password" class="block text-sm font-medium text-gray-700 mb-1">Password</label>
+            <input type="password" 
+                   name="password" 
+                   id="id_password"
+                   class="form-input w-full"
+                   placeholder="Enter your password"
+                   required>
+        </div>
+        
+        <div class="flex items-center justify-between">
+            <div class="flex items-center">
+                <input type="checkbox" 
+                       id="id_remember_me" 
+                       name="remember_me"
+                       class="h-4 w-4 text-primary-600 focus:ring-primary-500 border-gray-300 rounded">
+                <label for="id_remember_me" class="ml-2 block text-sm text-gray-700">
+                    Remember me
+                </label>
+            </div>
+            <a href="#" class="text-sm text-primary-600 hover:text-primary-700">
+                Forgot password?
+            </a>
+        </div>
+
+        <!-- Submit Button -->
+        <button type="submit" 
+                :disabled="loading"
+                class="w-full btn-primary py-2 text-sm font-medium">
+            <span x-show="!loading">Sign In</span>
+            <span x-show="loading" class="flex items-center justify-center">
+                <i class="fas fa-spinner fa-spin mr-2"></i>
+                Signing In...
+            </span>
+        </button>
+    </form>
+
+    <!-- Modal Footer -->
+    <div class="px-6 py-4 bg-gray-50 rounded-b-lg">
+        <p class="text-center text-sm text-gray-600">
+            Don't have an account? 
+            <button @click="$dispatch('switch-to-register')" 
+                    class="text-primary-600 hover:text-primary-700 font-medium">
+                Sign up here
+            </button>
+        </p>
+    </div>
+</div>
+
+<script>
+function login() {
+    this.loading = true;
+    
+    const formData = new FormData(this.$el.querySelector('form'));
+    
+    fetch('{% url "login" %}', {
+        method: 'POST',
+        body: formData,
+        headers: {
+            'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]').value
+        }
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            window.location.reload();
+        } else {
+            showMessage(data.message || 'Login failed', 'error');
+        }
+    })
+    .catch(error => {
+        console.error('Error:', error);
+        showMessage('Login failed', 'error');
+    })
+    .finally(() => {
+        this.loading = false;
+    });
+}
+</script>

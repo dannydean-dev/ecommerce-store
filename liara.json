@@ -1,0 +1,5 @@
+{
+    "platform": "docker",
+    "app": "docker-mcommerce",
+    "port": 8000
+}

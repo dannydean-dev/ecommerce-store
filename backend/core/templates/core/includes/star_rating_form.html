@@ -1,0 +1,13 @@
+<div class="flex items-center space-x-1" x-data="{ rating: 0 }">
+    <span class="text-sm font-medium text-gray-700 mr-2">Rating:</span>
+    {% for i in "12345" %}
+        <button type="button" 
+                @click="rating = {{ forloop.counter }}"
+                :class="rating >= {{ forloop.counter }} ? 'text-yellow-400' : 'text-gray-300'"
+                class="text-2xl hover:text-yellow-400 transition-colors focus:outline-none">
+            <i class="fas fa-star"></i>
+        </button>
+    {% endfor %}
+    <span class="ml-2 text-sm text-gray-600" x-text="rating > 0 ? rating + ' star' + (rating > 1 ? 's' : '') : 'Select rating'"></span>
+    <input type="hidden" name="rating" x-model="rating" required>
+</div>

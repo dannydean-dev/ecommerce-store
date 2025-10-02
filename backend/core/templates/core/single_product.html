@@ -1,0 +1,194 @@
+{% extends "base/base.html" %}
+{% load static %}
+{% load crispy_forms_tags %}
+
+{% block title %}{{ product.title }} - Product Details{% endblock %}
+
+{% block body %}
+<main class="min-h-screen bg-gray-50">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        <!-- Breadcrumb -->
+        <nav class="mb-8">
+            <ol class="flex items-center space-x-2 text-sm text-gray-500">
+                <li><a href="{% url 'home' %}" class="hover:text-primary-600">Home</a></li>
+                <li><i class="fas fa-chevron-right text-xs"></i></li>
+                <li><a href="{% url 'products' %}" class="hover:text-primary-600">Products</a></li>
+                <li><i class="fas fa-chevron-right text-xs"></i></li>
+                <li class="text-gray-900">{{ product.title }}</li>
+            </ol>
+        </nav>
+
+        <!-- Product Details -->
+        <div class="bg-white rounded-lg shadow-sm overflow-hidden mb-8">
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+                <!-- Product Image -->
+                <div class="aspect-square bg-gray-100">
+                    <img src="{{ product.image.url }}" 
+                         alt="{{ product.title }}"
+                         class="w-full h-full object-cover">
+                </div>
+                
+                <!-- Product Info -->
+                <div class="p-8">
+                    <div class="mb-6">
+                        <h1 class="text-3xl font-bold text-gray-900 mb-4">{{ product.title|title }}</h1>
+                        <div class="flex items-center mb-4">
+                            {% include "core/includes/star_rating.html" with rating=product.get_average_rating count=product.reviews.count %}
+                            <span class="ml-2 text-sm text-gray-600">({{ product.reviews.count }} review{{ product.reviews.count|pluralize }})</span>
+                        </div>
+                        
+                        <div class="flex items-center space-x-4 mb-6">
+                            <span class="text-3xl font-bold text-primary-600">${{ product.price }}</span>
+                            {% if product.compare_price %}
+                                <span class="text-xl text-gray-500 line-through">${{ product.compare_price }}</span>
+                                <span class="bg-red-100 text-red-800 text-sm font-medium px-2.5 py-0.5 rounded">
+                                    {{ product.get_discount_percentage }}% OFF
+                                </span>
+                            {% endif %}
+                        </div>
+                        
+                        <p class="text-gray-700 text-lg leading-relaxed">{{ product.summary }}</p>
+                    </div>
+
+                    <!-- Add to Cart Form -->
+                    <form x-data="{ quantity: 1 }" 
+                          @submit.prevent="addToCart()"
+                          class="space-y-4">
+                        {% csrf_token %}
+                        <input type="hidden" name="id" value="{{ product.id }}">
+                        
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-2">Quantity</label>
+                            <div class="flex items-center space-x-2">
+                                <button type="button" 
+                                        @click="quantity = Math.max(1, quantity - 1)"
+                                        class="w-10 h-10 rounded-full border border-gray-300 flex items-center justify-center hover:bg-gray-50">
+                                    <i class="fas fa-minus text-sm"></i>
+                                </button>
+                                <input type="number" 
+                                       x-model="quantity" 
+                                       name="quantity"
+                                       min="1" 
+                                       max="{{ product.stock_quantity }}"
+                                       class="w-20 text-center border border-gray-300 rounded-md py-2">
+                                <button type="button" 
+                                        @click="quantity = Math.min({{ product.stock_quantity }}, quantity + 1)"
+                                        class="w-10 h-10 rounded-full border border-gray-300 flex items-center justify-center hover:bg-gray-50">
+                                    <i class="fas fa-plus text-sm"></i>
+                                </button>
+                            </div>
+                            <p class="text-sm text-gray-500 mt-1">
+                                {% if product.is_in_stock %}
+                                    {{ product.stock_quantity }} in stock
+                                {% else %}
+                                    Out of stock
+                                {% endif %}
+                            </p>
+                        </div>
+                        
+                        <button type="submit" 
+                                :disabled="!{{ product.is_in_stock|yesno:'true,false' }}"
+                                class="w-full btn-primary py-3 text-lg font-medium">
+                            <i class="fas fa-shopping-cart mr-2"></i>
+                            {% if product.is_in_stock %}
+                                Add to Cart
+                            {% else %}
+                                Out of Stock
+                            {% endif %}
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Product Tabs -->
+        <div class="bg-white rounded-lg shadow-sm" x-data="{ activeTab: '{% if product.description %}description{% else %}reviews{% endif %}' }">
+            <!-- Tab Navigation -->
+            <div class="border-b border-gray-200">
+                <nav class="flex space-x-8 px-6">
+                    {% if product.description %}
+                    <button @click="activeTab = 'description'" 
+                            :class="activeTab === 'description' ? 'border-primary-500 text-primary-600' : 'border-transparent text-gray-500 hover:text-gray-700'"
+                            class="py-4 px-1 border-b-2 font-medium text-sm">
+                        Description
+                    </button>
+                    {% endif %}
+                    <button @click="activeTab = 'reviews'" 
+                            :class="activeTab === 'reviews' ? 'border-primary-500 text-primary-600' : 'border-transparent text-gray-500 hover:text-gray-700'"
+                            class="py-4 px-1 border-b-2 font-medium text-sm">
+                        Reviews ({{ product.reviews.count }})
+                    </button>
+                </nav>
+            </div>
+            
+            <!-- Tab Content -->
+            <div class="p-6">
+                <!-- Description Tab -->
+                {% if product.description %}
+                <div x-show="activeTab === 'description'" x-transition>
+                    <h3 class="text-xl font-semibold text-gray-900 mb-4">Product Description</h3>
+                    <div class="prose max-w-none text-gray-700">
+                        {{ product.description|linebreaks }}
+                    </div>
+                </div>
+                {% endif %}
+                
+                <!-- Reviews Tab -->
+                <div x-show="activeTab === 'reviews'" x-transition>
+                    <div class="space-y-8">
+                        <!-- Review Form -->
+                        <div class="bg-gray-50 rounded-lg p-6">
+                            <h3 class="text-lg font-semibold text-gray-900 mb-4">Write a Review</h3>
+                            {% include "core/includes/review_form.html" %}
+                        </div>
+                        
+                        <!-- Reviews List -->
+                        <div>
+                            <h3 class="text-lg font-semibold text-gray-900 mb-4">Customer Reviews</h3>
+                            {% include "core/includes/reviews_list.html" %}
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</main>
+
+<script>
+function addToCart() {
+    const formData = new FormData(this);
+    
+    fetch('{% url "cart" %}', {
+        method: 'POST',
+        body: formData,
+        headers: {
+            'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]').value
+        }
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            // Show success message
+            showMessage('Product added to cart!', 'success');
+            // Update cart count if needed
+            updateCartCount();
+        } else {
+            showMessage('Error adding product to cart', 'error');
+        }
+    })
+    .catch(error => {
+        console.error('Error:', error);
+        showMessage('Error adding product to cart', 'error');
+    });
+}
+
+function showMessage(text, type) {
+    // Implementation for showing messages
+    console.log(`${type}: ${text}`);
+}
+
+function updateCartCount() {
+    // Implementation for updating cart count
+}
+</script>
+{% endblock %}
